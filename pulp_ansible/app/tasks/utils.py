@@ -17,6 +17,7 @@ from pulp_ansible.exceptions import (
     CollectionFileNotFoundError,
     InvalidCollectionFilenameError,
     InvalidCollectionVersionError,
+    UnsupportedStorageBackendError,
 )
 
 log = logging.getLogger(__name__)
@@ -43,6 +44,37 @@ $
 """,
     re.VERBOSE | re.ASCII,
 )
+
+
+try:
+    from pulpcore.plugin.util import get_direct_storage_url
+except ImportError:
+    from pulpcore.plugin.util import get_domain
+
+    def get_direct_storage_url(artifact_file, **kwargs):
+        """Get artifact url from pulp backend storage."""
+        domain = get_domain()
+        if (
+            domain.storage_class == "pulpcore.app.models.storage.FileSystem"
+            or not domain.redirect_to_object_storage
+        ):
+            url = None
+        elif domain.storage_class == "storages.backends.s3boto3.S3Boto3Storage":
+            parameters = {"ResponseContentDisposition": "attachment%3Bfilename=archive.tar.gz"}
+            url = artifact_file.storage.url(artifact_file.name, parameters=parameters)
+        elif domain.storage_class == "storages.backends.azure_storage.AzureStorage":
+            url = artifact_file.storage.url(artifact_file.name)
+        else:
+            raise UnsupportedStorageBackendError(storage_class=domain.storage_class)
+        return url
+
+
+def get_collection_import_url(artifact_file):
+    """Return a direct collection URL"""
+    return get_direct_storage_url(
+        artifact_file,
+        headers={"Content-Disposition": "attachment;filename=archive.tar.gz"},
+    )
 
 
 def parse_collection_filename(filename):
