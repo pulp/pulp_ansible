@@ -38,7 +38,7 @@ from pulp_ansible.app.tasks.utils import (
     parse_collection_filename,
     parse_collections_requirements_file,
 )
-from pulp_ansible.app.utils import get_collection_version_deferred_fields
+from pulp_ansible.app.utils import COLLECTION_VERSION_LARGE_FIELDS
 
 from .models import (
     AnsibleCollectionDeprecated,
@@ -684,13 +684,12 @@ class CollectionVersionSerializer(ContentChecksumSerializer, CollectionVersionUp
         except (AttributeError, TypeError, KeyError):
             # The serializer was not initialized with request context.
             return
-        for fieldname in get_collection_version_deferred_fields(
-            request.query_params,
-            self.include_arg_name,
-            self.exclude_arg_name,
-            self.delimiter,
-        ):
-            self.fields.pop(fieldname, None)
+        query_params = request.query_params
+        if self.include_arg_name in query_params or self.exclude_arg_name in query_params:
+            return
+        for fieldname in COLLECTION_VERSION_LARGE_FIELDS:
+            # Redact these fields by default as they have no size limit.
+            self.fields.pop(fieldname)
 
     def validate(self, data):
         """Run super() validate if creating, else return data."""

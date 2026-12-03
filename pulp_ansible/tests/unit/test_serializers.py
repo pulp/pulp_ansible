@@ -1,9 +1,10 @@
 import hashlib
 from unittest import mock
 
+import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.http import QueryDict
-from django.test import SimpleTestCase, TestCase
+from django.test import TestCase
 
 from pulpcore.plugin.models import Artifact
 from pulpcore.plugin.util import get_url
@@ -49,22 +50,17 @@ class TestRoleSerializer(TestCase):
         self.assertFalse(serializer.is_valid())
 
 
-class TestCollectionVersionSerializerRedaction(SimpleTestCase):
-    """Test the redaction of large fields in CollectionVersionSerializer."""
-
-    def _fields(self, method, query_string):
-        request = mock.Mock(method=method, query_params=QueryDict(query_string))
-        return set(CollectionVersionSerializer(context={"request": request}).fields)
-
-    def test_redaction(self):
-        """GET and HEAD redact the large fields; other methods keep them."""
-        cases = (
-            ("GET", "", set()),
-            ("GET", "fields=docs_blob", {"docs_blob"}),
-            ("HEAD", "", set()),
-            ("POST", "", set(COLLECTION_VERSION_LARGE_FIELDS)),
-        )
-        for method, query_string, expected in cases:
-            with self.subTest(method=method, query_string=query_string):
-                fields = self._fields(method, query_string)
-                self.assertEqual(set(COLLECTION_VERSION_LARGE_FIELDS) & fields, expected)
+@pytest.mark.parametrize(
+    "method, query_string, expected",
+    (
+        ("GET", "", set()),
+        ("GET", "fields=docs_blob", {"docs_blob"}),
+        ("HEAD", "", set()),
+        ("POST", "", set(COLLECTION_VERSION_LARGE_FIELDS)),
+    ),
+)
+def test_collection_version_serializer_redaction(method, query_string, expected):
+    """GET and HEAD redact the large fields; other methods keep them."""
+    request = mock.Mock(method=method, query_params=QueryDict(query_string))
+    fields = set(CollectionVersionSerializer(context={"request": request}).fields)
+    assert set(COLLECTION_VERSION_LARGE_FIELDS) & fields == expected
