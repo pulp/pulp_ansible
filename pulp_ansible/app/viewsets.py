@@ -41,8 +41,7 @@ from pulpcore.plugin.viewsets import (
 from pulp_ansible.app.galaxy.mixins import UploadGalaxyCollectionMixin
 from pulp_ansible.app.utils import (
     COLLECTION_VERSION_ARTIFACT_FIELDS,
-    get_collection_version_deferred_fields,
-    get_deferred_fields,
+    COLLECTION_VERSION_LARGE_FIELDS,
     get_queryset_annotated_with_last_sync_task,
 )
 
@@ -235,15 +234,12 @@ class CollectionVersionViewSet(UploadGalaxyCollectionMixin, SingleArtifactConten
 
     def get_queryset(self):
         qs = super().get_queryset()
-        request = getattr(self, "request", None)
-        if request is None or request.method not in ("GET", "HEAD"):
-            return qs.prefetch_related("_artifacts")
-        query_params = request.query_params
-        qs = qs.defer(*get_collection_version_deferred_fields(query_params))
-        deferred_artifact_fields = set(
-            get_deferred_fields(query_params, COLLECTION_VERSION_ARTIFACT_FIELDS)
-        )
-        if deferred_artifact_fields != set(COLLECTION_VERSION_ARTIFACT_FIELDS):
+        if getattr(self, "request", None) is None:
+            return qs
+        # The serializer has already applied the request's field selection.
+        rendered = set(self.get_serializer().fields)
+        qs = qs.defer(*(f for f in COLLECTION_VERSION_LARGE_FIELDS if f not in rendered))
+        if rendered & set(COLLECTION_VERSION_ARTIFACT_FIELDS):
             qs = qs.prefetch_related("_artifacts")
         return qs
 
