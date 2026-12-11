@@ -12,3 +12,4 @@ include pulp_ansible/app/schema/*
 exclude releasing.md
 
 exclude .gitleaks.toml
+exclude ci_requirements.txt
