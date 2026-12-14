@@ -445,15 +445,21 @@ def _rebuild_collection_version_meta(content_object):
 def _get_backend_storage_url(artifact_file):
     """Get artifact url from pulp backend storage."""
     domain = get_domain()
-    if (
-        domain.storage_class == "pulpcore.app.models.storage.FileSystem"
-        or not domain.redirect_to_object_storage
-    ):
+    backend = getattr(domain, "storage_backend", None)
+    if backend is None:
+        # Older pulpcore releases expose only the storage class path.
+        backend = {
+            "pulpcore.app.models.storage.FileSystem": "filesystem",
+            "storages.backends.s3boto3.S3Boto3Storage": "s3",
+            "storages.backends.s3.S3Storage": "s3",
+            "storages.backends.azure_storage.AzureStorage": "azure",
+        }.get(domain.storage_class)
+    if backend == "filesystem" or not domain.redirect_to_object_storage:
         url = None
-    elif domain.storage_class == "storages.backends.s3boto3.S3Boto3Storage":
+    elif backend == "s3":
         parameters = {"ResponseContentDisposition": "attachment%3Bfilename=archive.tar.gz"}
         url = artifact_file.storage.url(artifact_file.name, parameters=parameters)
-    elif domain.storage_class == "storages.backends.azure_storage.AzureStorage":
+    elif backend == "azure":
         url = artifact_file.storage.url(artifact_file.name)
     else:
         raise UnsupportedStorageBackendError(storage_class=domain.storage_class)
