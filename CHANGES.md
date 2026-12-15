@@ -8,6 +8,14 @@
 
 [//]: # (towncrier release notes start)
 
+## 0.30.5 (2026-12-15) {: #0.30.5 }
+
+#### Bugfixes {: #0.30.5-bugfix }
+
+- Fix collection uploads and syncs with Pulp's vendored S3 and Azure storage backends.
+
+---
+
 ## 0.30.4 (2026-11-11) {: #0.30.4 }
 
 #### Features {: #0.30.4-feature }
