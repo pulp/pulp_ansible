@@ -8,6 +8,6 @@ class PulpAnsiblePluginAppConfig(PulpPluginAppConfig):
 
     name = "pulp_ansible.app"
     label = "ansible"
-    version = "0.30.5"
+    version = "0.30.6.dev"
     python_package_name = "pulp-ansible"
     domain_compatible = True
