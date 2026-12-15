@@ -8,6 +8,12 @@
 
 [//]: # (towncrier release notes start)
 
+## 0.28.11 (2026-12-15) {: #0.28.11 }
+
+No significant changes.
+
+---
+
 ## 0.28.10 (2026-10-21) {: #0.28.10 }
 
 No significant changes.
