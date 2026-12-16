@@ -8,6 +8,38 @@
 
 [//]: # (towncrier release notes start)
 
+## 0.31.0 (2026-12-15) {: #0.31.0 }
+
+#### Features {: #0.31.0-feature }
+
+- Support syncing from private repos using git remotes.
+  [#2565](https://github.com/pulp/pulp_ansible/issues/2565)
+- Collection imports now use direct URLs from supported object storage backends with a consistent archive filename.
+- Include module, role, and plugin counts in collection version search results.
+- Take advantage of pulpcore's `ResourceBudget` feature which enables the sync pipeline to keep disk usage down without an excessive performance hit.
+
+#### Bugfixes {: #0.31.0-bugfix }
+
+- Avoid loading full collection version rows when computing which collections changed.
+- Deferred the large JSON fields on collection versions that the API does not render, reducing memory usage when listing collection versions.
+- Emptied contents field in collection version search endpoint to prevent OOM.
+- Fixed global auth token leakage. CVE-2026-103869
+- Fixed importing an export into a Pulp instance (or domain) that has never seen the content before.
+  Namespace metadata without an avatar failed the digest check, and namespaces, collections and
+  deprecations were looked up without regard to the target domain.
+- Ordered collection creation by namespace and name to prevent deadlocks during concurrent syncs.
+- Update the collection version index in bulk instead of one query and one write per version.
+
+---
+
+## 0.30.5 (2026-12-15) {: #0.30.5 }
+
+#### Bugfixes {: #0.30.5-bugfix }
+
+- Fix collection uploads and syncs with Pulp's vendored S3 and Azure storage backends.
+
+---
+
 ## 0.30.4 (2026-11-11) {: #0.30.4 }
 
 #### Features {: #0.30.4-feature }
@@ -62,6 +94,12 @@ No significant changes.
 - Greatly reduced memory usage when syncing collections.
 - Improved a migration that was prone to running out of memory.
 - Reduced memory usage when deleting collections with many versions by using targeted QuerySet field selection with `.only()` to avoid loading unnecessary JSON fields.
+
+---
+
+## 0.29.13 (2026-12-15) {: #0.29.13 }
+
+No significant changes.
 
 ---
 
@@ -169,6 +207,12 @@ No significant changes.
 
 - Fixed a bug that made synching git repositories fail on clone.
 - Fixed an incompatibility with Django5.
+
+---
+
+## 0.28.11 (2026-12-15) {: #0.28.11 }
+
+No significant changes.
 
 ---
 
