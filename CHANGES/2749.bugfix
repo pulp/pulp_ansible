@@ -1,0 +1,1 @@
+Fixed Galaxy collection artifact downloads failing for versions that include SemVer build metadata (+).

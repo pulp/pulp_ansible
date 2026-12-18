@@ -1,5 +1,4 @@
 import base64
-import re
 from datetime import datetime
 from gettext import gettext as _
 
@@ -71,6 +70,12 @@ from pulp_ansible.app.serializers import (
     CollectionVersionUploadSerializer,
 )
 from pulp_ansible.app.tasks.deletion import delete_collection, delete_collection_version
+from pulp_ansible.app.tasks.utils import parse_collection_filename
+from pulp_ansible.exceptions import (
+    CollectionFieldTooLongError,
+    InvalidCollectionFilenameError,
+    InvalidCollectionVersionError,
+)
 from pulp_ansible.app.utils import filter_content_for_repo_version
 from pulp_ansible.app.viewsets import (
     CollectionVersionFilter,
@@ -717,16 +722,18 @@ class CollectionArtifactDownloadView(GalaxyAuthMixin, views.APIView, AnsibleDist
             filename=self.kwargs["filename"],
         )
 
-        match = re.fullmatch(
-            r"(?P<namespace>\w+)-(?P<name>\w+)-(?P<version>[\w.-]+)\.tar\.gz",
-            self.kwargs["filename"],
-        )
-        if not match:
+        try:
+            parsed = parse_collection_filename(self.kwargs["filename"])
+        except (
+            InvalidCollectionFilenameError,
+            InvalidCollectionVersionError,
+            CollectionFieldTooLongError,
+        ):
             raise NotFound()
-        namespace = match.group("namespace")
-        name = match.group("name")
-        version = match.group("version")
-
+        namespace = parsed.namespace
+        name = parsed.name
+        version = parsed.version     
+     
         if settings.ANSIBLE_COLLECT_DOWNLOAD_LOG:
             CollectionArtifactDownloadView.log_download(
                 request, namespace, name, version, distro_base_path
